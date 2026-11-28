@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f8">
+  <title>NAMFREL | Batanes Election Incident Monitor</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="NAMFREL Batanes Election Monitor home">
+      <span class="brand-mark">N</span>
+      <span class="brand-text"><strong>NAMFREL</strong><small>BATANES INCIDENT MONITORING TEAM</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="live-label"><i></i> LIVE MONITOR</span>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">ELECTION WATCH <span>•</span> NOVEMBER 28, 2026</p>
+        <h1>Batanes <span>Election Monitor</span></h1>
+        <p class="hero-copy">Before, during, and after election incident monitoring across Batanes province.</p>
+      </div>
+      <div class="event-card"><span class="event-dot"></span><div><strong>Election Day</strong><small>Saturday, November 28, 2026</small></div></div>
+    </section>
+
+    <nav class="tabs" aria-label="News views">
+      <button class="tab active" data-tab="all" type="button">All Reports <span id="all-count" class="tab-count">0</span></button>
+      <button class="tab" data-tab="batanes" type="button">Batanes <span id="batanes-count" class="tab-count">0</span></button>
+      <button class="tab" data-tab="incidents" type="button">Incidents <span id="incident-count" class="tab-count">0</span></button>
+      <button class="tab" data-tab="verified" type="button">Verified <span id="verified-count" class="tab-count">0</span></button>
+      <button class="tab" data-tab="false-alarms" type="button">False alarms <span id="false-alarm-count" class="tab-count">0</span></button>
+    </nav>
+
+    <section class="toolbar" aria-label="News controls">
+      <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search headlines and snippets..." aria-label="Search news"></label>
+      <label class="select-wrap"><span class="sr-only">Filter by source</span><select id="source-filter"><option value="">All sources</option></select></label>
+      <label class="select-wrap phase-control"><span class="sr-only">Filter monitoring phase</span><select id="phase-filter"><option value="all">All monitoring phases</option><option value="before">Before election</option><option value="during">During election</option><option value="after">After election</option></select></label>
+      <label class="select-wrap location-control"><span class="sr-only">Filter municipality</span><select id="location-filter"><option value="">All municipalities</option><option>Basco</option><option>Itbayat</option><option>Ivana</option><option>Mahatao</option><option>Sabtang</option><option>Uyugan</option></select></label>
+      <button id="export" class="button secondary verified-control" type="button">⇩ <span>Download Excel</span></button>
+      <button id="refresh" class="button primary" type="button"><span class="refresh-icon">↻</span><span>Refresh</span></button>
+    </section>
+
+    <div class="statusline"><span id="result-count">Loading stories...</span><span id="last-updated">Connecting to feeds</span></div>
+    <section id="dashboard" class="dashboard" aria-label="Election incident dashboard">
+      <div class="metric-grid">
+        <article><span>PROVINCE-WIDE</span><strong id="metric-batanes">0</strong><small>Batanes reports</small></article>
+        <article><span>INCIDENTS</span><strong id="metric-incidents">0</strong><small>Classified reports</small></article>
+        <article><span>CYBER / MISINFO</span><strong id="metric-digital">0</strong><small>Digital threats</small></article>
+        <article><span>VERIFIED</span><strong id="metric-verified">0</strong><small>Team-validated</small></article>
+      </div>
+      <div class="municipality-map" id="municipality-map" aria-label="Municipality incident map"></div>
+    </section>
+    <section id="story-list" class="story-list" aria-live="polite"></section>
+    <section id="empty-state" class="empty-state" hidden><span>◎</span><h2>No matching stories</h2><p>Try a different search or check back after the next feed update.</p></section>
+    <footer><span>For monitoring purposes only. Verify reports before taking action.</span><span>RSS headlines link to original publishers.</span></footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
