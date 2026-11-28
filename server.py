@@ -155,6 +155,25 @@ def group_stories(entries: list[dict]) -> list[dict]:
     return stories
 
 
+def apply_supplemental_metadata(stories: list[dict], supplemental_items: list[dict]) -> list[dict]:
+    for supplement in supplemental_items:
+        link = supplement.get("link", "")
+        expected_title = normalize_title(supplement["headline"])
+        story = next(
+            (item for item in stories
+             if (link and any(source.get("link") == link for source in item["sources"]))
+             or normalize_title(item["headline"]) == expected_title),
+            None,
+        )
+        if story is None:
+            continue
+        story["headline"] = supplement["headline"]
+        story["published"] = parse_date(supplement["published"])
+        if supplement.get("snippet"):
+            story["snippet"] = supplement["snippet"]
+    return stories
+
+
 def merge_stories(existing: list[dict], incoming: list[dict],
                   now: datetime | None = None) -> list[dict]:
     merged: dict[str, dict] = {}
@@ -190,6 +209,17 @@ def merge_stories(existing: list[dict], incoming: list[dict],
             ):
                 existing_source["published"] = source["published"]
 
+    # Corrected incoming metadata, such as a published date or snippet, replaces
+    # stale values already retained in the local cache.
+    for incoming_story in incoming:
+        current = merged.get(incoming_story["id"])
+        if current is None:
+            continue
+        current["headline"] = incoming_story["headline"]
+        current["published"] = incoming_story["published"]
+        if incoming_story["snippet"]:
+            current["snippet"] = incoming_story["snippet"]
+
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=NEWS_RETENTION_DAYS)
     stories = []
     for story in merged.values():
@@ -198,7 +228,7 @@ def merge_stories(existing: list[dict], incoming: list[dict],
             if story["id"] in incoming_ids:
                 stories.append(story)
             continue
-        if datetime.fromisoformat(published) >= cutoff:
+        if story["id"] in incoming_ids or datetime.fromisoformat(published) >= cutoff:
             stories.append(story)
     stories.sort(key=lambda story: story["published"], reverse=True)
     return stories
@@ -264,10 +294,14 @@ class NewsCache:
                 "snippet": item.get("snippet", ""),
                 "link": item["link"],
             } for item in config.get("supplemental_items", []))
+            incoming_stories = apply_supplemental_metadata(
+                group_stories(entries),
+                config.get("supplemental_items", []),
+            )
             snapshot = {
                 "items": merge_stories(
                     self.snapshot()["items"],
-                    group_stories(entries),
+                    incoming_stories,
                 ),
                 "sources": [status for _, status in results],
                 "lastUpdated": datetime.now(timezone.utc).isoformat(),

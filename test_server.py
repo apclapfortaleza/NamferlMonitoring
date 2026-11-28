@@ -5,7 +5,14 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from server import group_stories, make_xlsx, merge_stories, parse_date, parse_feed
+from server import (
+    apply_supplemental_metadata,
+    group_stories,
+    make_xlsx,
+    merge_stories,
+    parse_date,
+    parse_feed,
+)
 
 
 class FeedTests(unittest.TestCase):
@@ -23,6 +30,11 @@ class FeedTests(unittest.TestCase):
             "https://www.sunstar.com.ph/manila/comelec-denies-fake-news-on-november-28-special-bske",
             links,
         )
+        article = next(
+            item for item in config["supplemental_items"]
+            if item["link"].endswith("comelec-denies-fake-news-on-november-28-special-bske")
+        )
+        self.assertEqual(article["published"], "2026-10-09")
 
     def test_timezone_less_feed_dates_are_interpreted_as_manila_time(self):
         self.assertEqual(parse_date("2026-11-21T12:50:00"), "2026-11-21T04:50:00+00:00")
@@ -57,6 +69,49 @@ class FeedTests(unittest.TestCase):
              "source": "Outlet B", "link": "https://b.test/2"},
         ])
         self.assertEqual(len(stories), 2)
+
+    def test_supplemental_metadata_overrides_feed_date(self):
+        stories = group_stories([
+            {"headline": "Comelec denies fake news", "published": "2026-11-28",
+             "snippet": "", "source": "Google News", "link": "https://example.test/story"},
+        ])
+        [story] = apply_supplemental_metadata(stories, [{
+            "headline": "Comelec denies fake news",
+            "published": "2026-10-09",
+            "snippet": "Corrected",
+            "link": "https://example.test/story",
+        }])
+        self.assertEqual(story["published"], "2026-10-08T16:00:00+00:00")
+        self.assertEqual(story["snippet"], "Corrected")
+
+    def test_merge_retains_old_incoming_metadata(self):
+        old_story = group_stories([
+            {"headline": "Corrected historical report", "published": "2026-10-09",
+             "snippet": "Supplement", "source": "SunStar", "link": "https://example.test/supplement"},
+        ])
+        [merged] = merge_stories(
+            [],
+            old_story,
+            now=datetime(2026, 11, 28, tzinfo=timezone.utc),
+        )
+        self.assertEqual(merged["published"], "2026-10-09")
+
+    def test_merge_replaces_stale_incoming_metadata(self):
+        stale = group_stories([
+            {"headline": "Comelec denies fake news", "published": "2026-11-28",
+             "snippet": "Stale", "source": "SunStar", "link": "https://example.test/story"},
+        ])
+        corrected = group_stories([
+            {"headline": "Comelec denies fake news", "published": "2026-10-09",
+             "snippet": "Correct metadata", "source": "SunStar", "link": "https://example.test/story"},
+        ])
+        [merged] = merge_stories(
+            stale,
+            corrected,
+            now=datetime(2026, 10, 20, tzinfo=timezone.utc),
+        )
+        self.assertEqual(merged["published"], "2026-10-09")
+        self.assertEqual(merged["snippet"], "Correct metadata")
 
     def test_merge_retains_recent_stories_that_have_rolled_off_a_feed(self):
         old_story = group_stories([
